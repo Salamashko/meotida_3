@@ -1,6 +1,7 @@
 # Tech Context
 Браузер (Chrome/Edge/Firefox). Запуск — открыть `index.html`. Сборки и серверной части нет.
 `paketbalan.html` требует `DecompressionStream` и WebAssembly (Chrome/Edge 80+, Firefox 113+). Обновить встроенный 7-Zip: `npm pack 7z-wasm@<версия>`, распаковать, `python3 tools/embed-7z.py <папка>/package`.
+`index.html`/`xmlconv.html`: для чтения PDF (автозаполнение сумм УКД) встроен pdf.js worker 3.11.174 (pdfjs-dist, Apache-2.0) — блок `<!--VENDOR:pdfworker-->`, `<script id="pdfWorkerGz">` (gzip+base64, ~390 КБ). pdf.js 3.x НЕ работает без настоящего worker-скрипта (опция `disableWorker` из 2.x удалена; пустой blob-«worker» молчит, getDocument висит вечно). Обновлять worker только вместе с основным бандлом pdf.js той же версии: gzip-сжать `build/pdf.worker.min.js`, base64, заменить содержимое `#pdfWorkerGz` (проверка подлинности: сверять SHA-256 с `registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-<версия>.tgz`).
 
 ## Команды на сервере (проверенные; писать владелице блоком `# 1. …`, см. CLAUDE.md п. 7)
 
