@@ -123,6 +123,16 @@ code{font-family:var(--font-mono);font-size:.86em;background:var(--surface-2);bo
 .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 
 /* ============ Dropzone ============ */
+.mark-box{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;margin-bottom:14px}
+.mark-label{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--text);letter-spacing:-.01em;white-space:nowrap}
+.mark-input{
+  font-family:var(--font-mono);font-size:14px;font-weight:600;color:var(--text);
+  background:var(--bg-2);border:1px solid var(--hair-2);border-radius:var(--radius);
+  padding:9px 12px;width:170px;max-width:100%;outline:none;transition:.2s var(--ease)
+}
+.mark-input:focus{border-color:var(--accent)}
+.mark-input.bad{border-color:var(--coral)}
+.mark-hint{font-size:12px;color:var(--text-3)}
 .dropzone{border:1.5px dashed var(--hair-2);border-radius:var(--radius);padding:26px 16px;text-align:center;position:relative;transition:.2s var(--ease);cursor:pointer;color:var(--text-3)}
 .dropzone:hover,.dropzone.dragover{border-color:var(--accent);color:var(--accent)}
 .dropzone.loaded{border-color:var(--emerald);border-style:solid}
@@ -214,10 +224,15 @@ details.how summary{cursor:pointer;font-weight:700;color:var(--text)}
 <section class="page">
   <div class="eyebrow">Касса · разбор файлов .spr</div>
   <h1 class="tab-title">Пакеты <span class="accent">Балан</span></h1>
-  <p class="tab-lede">Загрузите файл <code>.spr</code> или архив с ними (zip, rar, 7z, tar, gz и другие). Страница найдёт чеки с пакетом <code>24083</code> и покажет строки каждого такого документа и код из него — всё копируется кнопкой ровно в том виде, как в файле. Работает локально, ничего не отправляет.</p>
+  <p class="tab-lede">Загрузите файл <code>.spr</code> или архив с ними (zip, rar, 7z, tar, gz и другие). Страница найдёт чеки с пакетом нужного кода — по умолчанию <code>24083</code>, но в поле «Код пакета» можно вписать любой свой — и покажет строки каждого такого документа и код из него — всё копируется кнопкой ровно в том виде, как в файле. Работает локально, ничего не отправляет.</p>
 
   <div class="card">
     <h3>Загрузка файлов</h3>
+    <div class="mark-box">
+      <label class="mark-label" for="pbMark">Код пакета</label>
+      <input id="pbMark" class="mark-input" type="text" value="24083" autocomplete="off" spellcheck="false" placeholder="например 24083">
+      <span class="mark-hint">впишите любой код — он ищется в 8-й позиции строки товара; уже загруженные файлы перепроверятся сразу</span>
+    </div>
     <div class="dropzone" id="pbDrop">
       <strong>⊕ Перетащите сюда файл .spr или архив, либо нажмите, чтобы выбрать</strong>
       <div class="dz-sub">можно несколько файлов сразу · .spr · .zip · .rar · .7z · .tar · .gz и другие архивы</div>
@@ -232,10 +247,10 @@ details.how summary{cursor:pointer;font-weight:700;color:var(--text)}
       <summary>Какое правило проверяется</summary>
       <ol class="rule">
         <li>В строке файла позиции разделены знаком <code>;</code>. Ищутся строки, где <b>4-я позиция = 55</b>; из <b>6-й позиции</b> берётся номер документа.</li>
-        <li>Среди строк с этим номером документа должна быть строка, где <b>4-я позиция = 11 или 13</b> и <b>8-я позиция содержит 24083</b>.</li>
+        <li>Среди строк с этим номером документа должна быть строка, где <b>4-я позиция = 11 или 13</b> и <b>8-я позиция содержит <span class="mark-live">24083</span></b> — код из поля «Код пакета».</li>
         <li>Если так — выводятся <b>все строки</b> этого документа (как в файле, по порядку) и отдельно <b>код</b> — 8-я позиция строки, где 4-я позиция = 180.</li>
         <li>В одном файле таких документов может быть несколько — выводятся все.</li>
-        <li>Сразу под загрузкой — <b>сводка</b>: все строки с кодом (4-я позиция = 180) из найденных документов всех загруженных файлов, подряд, с одной кнопкой «Копировать».</li>
+        <li>Сразу под загрузкой — <b>сводка</b>: все строки с кодом (4-я позиция = 180) из найденных документов всех загруженных файлов, подряд, с одной кнопкой «Копировать». При смене кода пакета всё пересчитывается заново.</li>
       </ol>
     </details>
   </div>
@@ -263,13 +278,14 @@ details.how summary{cursor:pointer;font-weight:700;color:var(--text)}
 'use strict';
 const M = id => document.getElementById(id);
 const LS_THEME = 'meotida_theme';
-const APP_VERSION = 'v2';
-const APP_DATE = '30.10.2026';
+const APP_VERSION = 'v3';
+const APP_DATE = '15.12.2026';
 
-// Правило владелицы (30.10.2026)
+// Правило владелицы (30.10.2026); с 15.12.2026 код пакета может быть любым (поле «Код пакета»)
 const TYPE_DOC_END = '55';            // строка, по которой берём номер документа
 const TYPES_GOODS = ['11', '13'];     // строки товара
-const GOODS_MARK = '24083';           // что должно быть в 8-й позиции строки товара
+const DEFAULT_MARK = '24083';        // код пакета по умолчанию (можно вписать свой)
+const LS_MARK = 'paketbalan_mark';    // сохранённый код пакета
 const TYPE_CODE = '180';              // строка с кодом
 const MIN_FIELDS = 12;                // строк записи: 12 позиций через «;»
 
@@ -288,6 +304,30 @@ M('themeBtn').addEventListener('click', ()=>{
   applyTheme(cur==='dark' ? 'light' : 'dark');
 });
 M('footVersion').textContent = APP_VERSION + ' · ' + APP_DATE;
+
+/* ---------- Код пакета (можно вписать любой, не только 24083) ---------- */
+const markInput = M('pbMark');
+function getMark(){ return markInput.value.trim(); }
+function updateMarkLive(){
+  const v = getMark() || DEFAULT_MARK;
+  document.querySelectorAll('.mark-live').forEach(el => { el.textContent = v; });
+}
+function initMark(){
+  let v = null;
+  try{ v = localStorage.getItem(LS_MARK); }catch(e){}
+  markInput.value = (v && v.trim()) ? v.trim() : DEFAULT_MARK;
+  markInput.classList.toggle('bad', !getMark());
+  updateMarkLive();
+}
+function onMarkChange(){
+  markInput.classList.toggle('bad', !getMark());
+  try{ if (getMark()) localStorage.setItem(LS_MARK, getMark()); }catch(e){}
+  updateMarkLive();
+  if (loadedBatches.length) renderLoaded();   // перепроверяем уже загруженные файлы новым кодом
+}
+markInput.addEventListener('change', onMarkChange);
+markInput.addEventListener('keydown', e => { if (e.key === 'Enter') markInput.blur(); });
+initMark();
 
 /* ---------- Утилиты ---------- */
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch])); }
@@ -329,7 +369,9 @@ function parseLine(raw){
   };
 }
 
-function analyzeSpr(text){
+function analyzeSpr(text, mark){
+  if (mark == null) mark = getMark() || DEFAULT_MARK;   // без аргумента — текущий код из поля
+  mark = String(mark).trim();
   const eol = /\r\n/.test(text) ? '\r\n' : (/\r/.test(text) && !/\n/.test(text) ? '\r' : '\n');
   const recs = [];
   text.split(/\r\n|\n|\r/).forEach(raw => { const r = parseLine(raw); if (r) recs.push(r); });
@@ -342,7 +384,7 @@ function analyzeSpr(text){
     if (r.type !== TYPE_DOC_END || !r.doc || seen.has(r.doc)) continue;
     seen.add(r.doc);
     const rows = byDoc.get(r.doc);
-    const ok = rows.some(x => TYPES_GOODS.includes(x.type) && x.value.includes(GOODS_MARK));
+    const ok = rows.some(x => TYPES_GOODS.includes(x.type) && mark && x.value.includes(mark));
     if (!ok) continue;
     docs.push({
       doc: r.doc,
@@ -470,13 +512,14 @@ function renderFile(file){
   const card = document.createElement('div');
   card.className = 'file-card';
   const n = res.docs.length;
+  const mark = escapeHtml(getMark() || DEFAULT_MARK);
   let html = '<div class="file-head">'
     + '<a class="file-name" href="' + url + '" download="' + escapeHtml(name) + '" title="Скачать файл">' + escapeHtml(name) + '</a>'
     + (from ? '<span class="file-from">из архива ' + escapeHtml(from) + '</span>' : '')
     + '</div>'
     + '<div class="file-sum' + (n ? '' : ' none') + '">'
-    + (n ? 'Найдено: <b>' + n + ' ' + plural(n, 'документ', 'документа', 'документов') + '</b> с пакетом ' + GOODS_MARK
-         : (res.records ? 'Документов с пакетом ' + GOODS_MARK + ' <b>нет</b>' : 'В файле <b>нет строк</b> формата .spr'))
+    + (n ? 'Найдено: <b>' + n + ' ' + plural(n, 'документ', 'документа', 'документов') + '</b> с пакетом ' + mark
+         : (res.records ? 'Документов с пакетом ' + mark + ' <b>нет</b>' : 'В файле <b>нет строк</b> формата .spr'))
     + ' · строк в файле: ' + res.records + '</div>';
 
   res.docs.forEach(d => {
@@ -539,6 +582,40 @@ async function collectSpr(name, bytes, from, depth, out, notes, sameLabel){
 }
 
 let busy = false;
+// Загруженные пачки: [{files:[{name, from, bytes}], notes:[]}] — хранятся, чтобы перепроверить их при смене кода пакета
+const loadedBatches = [];
+
+// Перерисовать все загруженные пачки с текущим кодом пакета
+function renderLoaded(){
+  const mark = getMark();
+  if (!mark){
+    markInput.classList.add('bad');
+    setStatus('err', 'Впишите код пакета — например, <b>24083</b>. Найденные документы появятся сразу.');
+    return;
+  }
+  M('pbResults').innerHTML = '';
+  copyStore.clear();
+  allRows.length = 0; allEol = '';
+  blobUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  let docs = 0, total = 0;
+  loadedBatches.forEach(b => {
+    total += b.files.length;
+    b.files.forEach(f => {
+      f.res = analyzeSpr(decodeText(f.bytes), mark);
+      docs += f.res.docs.length;
+      renderFile(f);
+      if (!allEol && f.res.docs.length) allEol = f.res.eol;
+      f.res.docs.forEach(d => d.rows.forEach(r => { if (r.type === TYPE_CODE) allRows.push({ raw: r.raw, file: f }); }));
+    });
+  });
+  renderAll();
+  const parts = [];
+  if (total) parts.push('Файлов .spr: <b>' + total + '</b>, документов с пакетом <b>' + escapeHtml(mark) + '</b>: <b>' + docs + '</b>.');
+  loadedBatches.forEach(b => b.notes.forEach(n => parts.push(n)));
+  if (!total && !parts.length) setStatus('err', 'Файлы .spr не найдены.');
+  else setStatus(loadedBatches.some(b => b.notes.length) ? 'warn' : (docs ? 'ok' : 'warn'), parts.join('<br>'));
+}
+
 async function handleFiles(list){
   const files = Array.from(list || []);
   if (!files.length || busy) return;
@@ -552,20 +629,8 @@ async function handleFiles(list){
       const bytes = new Uint8Array(await f.arrayBuffer());
       await collectSpr(f.name, bytes, '', 0, out, notes);
     }
-    let docs = 0;
-    for (const f of out){
-      f.res = analyzeSpr(decodeText(f.bytes));
-      docs += f.res.docs.length;
-      renderFile(f);
-      if (!allEol && f.res.docs.length) allEol = f.res.eol;
-      f.res.docs.forEach(d => d.rows.forEach(r => { if (r.type === TYPE_CODE) allRows.push({ raw: r.raw, file: f }); }));
-    }
-    renderAll();
-    const parts = [];
-    if (out.length) parts.push('Файлов .spr: <b>' + out.length + '</b>, документов с пакетом ' + GOODS_MARK + ': <b>' + docs + '</b>.');
-    notes.forEach(n => parts.push(n));
-    if (!out.length) setStatus('err', parts.join('<br>') || 'Файлы .spr не найдены.');
-    else setStatus(notes.length ? 'warn' : (docs ? 'ok' : 'warn'), parts.join('<br>'));
+    if (out.length || notes.length) loadedBatches.push({ files: out, notes: notes.slice() });
+    renderLoaded();
   } catch(e){
     console.error(e);
     setStatus('err', 'Ошибка: ' + escapeHtml(e.message || e));
@@ -583,6 +648,7 @@ drop.addEventListener('drop', e => handleFiles(e.dataTransfer && e.dataTransfer.
 M('pbClearBtn').addEventListener('click', () => {
   M('pbResults').innerHTML = '';
   copyStore.clear();
+  loadedBatches.length = 0;
   allRows.length = 0; allEol = '';
   renderAll();
   blobUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
