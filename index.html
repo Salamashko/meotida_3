@@ -3496,7 +3496,12 @@ function readFileAuto(file){
           if (d2.startsWith('-')) plan['stUch__СтоимУм'] = d2.slice(1); else plan['stUch__СтоимУвел'] = d2;
         }
         if (src.after.nds != null) plan['sumNal__after'] = fmtRu(src.after.nds);
-        if (src.do.nds != null && src.after.nds != null) plan['sumNal__razn'] = fmtRu(subMoney(src.after.nds, src.do.nds));
+        // Разница НДС — БЕЗ знака: направление задаёт сам тег (СумУвел/СумУм), а не минус
+        // (владелица 16.12: «минусов быть не должно»; правило направления само разложит по тегам).
+        if (src.do.nds != null && src.after.nds != null) {
+          const dn = subMoney(src.after.nds, src.do.nds);
+          plan['sumNal__razn'] = dn.startsWith('-') ? dn.slice(1) : dn;
+        }
         perProduct.push({ pIndex, matched: true, plan });
       }
       const totalsPlan = {};
@@ -3738,9 +3743,19 @@ function readFileAuto(file){
           }
         }
       });
-      // после перезагрузки XML — пересчитать планы, если источник уже загружен
+      // после перезагрузки XML — пересчитать планы, если источник уже загружен, и СРАЗУ
+      // переприменить их в поля (поля после перезагрузки сбрасываются в исходные значения —
+      // без этого диалог у «Скачать» мог отпустить файл со старыми суммами, если нажать «Отмена»;
+      // случай владелицы 16.12: СтоимУм остался 81.89 вместо 81.88)
       const origRender = renderAdvancedDocs;
-      renderAdvancedDocs = function () { origRender.apply(this, arguments); if (correctSums.parsed && advanced.docs.length) { correctSums.docsPlan = advanced.docs.map(doc => buildCorrectPlan(doc, correctSums.parsed)); renderCorrectSumBadges(); } };
+      renderAdvancedDocs = function () {
+        origRender.apply(this, arguments);
+        if (correctSums.parsed && advanced.docs.length) {
+          correctSums.docsPlan = advanced.docs.map(doc => buildCorrectPlan(doc, correctSums.parsed));
+          advanced.docs.forEach((_, di) => { applyTotalsPlan(di); applyAllProductPlans(di); });
+          renderCorrectSumBadges();
+        }
+      };
     })();
 
     // Экспорт утилит для вкладки СвВыбытияМАРК (та же логика UUID/cp1251/ZIP)
@@ -5095,8 +5110,8 @@ window.pfRemove = pfRemove;
 $('tab-nd').addEventListener('click', e=>{ const b=e.target.closest('[data-copy]'); if(b) copyText(b.getAttribute('data-copy').replace(/\\n/g,'\n'), b); });
 
 /* ---------- версия / автор (в шапке) ---------- */
-const APP_VERSION = 'v10';
-const APP_DATE = '15.12.2026';
+const APP_VERSION = 'v11';
+const APP_DATE = '16.12.2026';
 (function renderVersion(){
   const el = $('appCredit');
   if(el) el.innerHTML = `${esc(APP_VERSION)} · ${esc(APP_DATE)} · <span class="cr-name">Разработано Викторией Саламашко</span>`;
